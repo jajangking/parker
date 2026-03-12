@@ -20,6 +20,8 @@ export default function Home() {
   const [editTotalCs, setEditTotalCs] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [today, setToday] = useState<string>(getTodayString());
+  const [showCustomParkir, setShowCustomParkir] = useState(false);
+  const [customParkirFee, setCustomParkirFee] = useState<number>(0);
 
   const totalCs = csItems.reduce((sum, item) => sum + item.value, 0);
   const totalTip = csItems.filter(item => item.isTip).reduce((sum, item) => sum + item.value, 0) + tipKembalian;
@@ -43,6 +45,15 @@ export default function Home() {
   const handleParkirClick = (value: number) => {
     setParkirFee(value);
     setError("");
+  };
+
+  const handleCustomParkir = () => {
+    if (customParkirFee > 0) {
+      setParkirFee(customParkirFee);
+      setShowCustomParkir(false);
+      setCustomParkirFee(0);
+      setError("");
+    }
   };
 
   const handleCsClick = (value: number) => {
@@ -220,7 +231,7 @@ export default function Home() {
       <section className="w-full px-6 mt-6">
         <p className="mb-3 text-xs uppercase tracking-wider text-zinc-500 text-center">Biaya Parkir</p>
         <div className="mx-auto grid max-w-2xl grid-cols-5 gap-2">
-          {[3000, 7000, 9000, 11000, 13000, 15000, 17000, 19000, 21000].map((val) => (
+          {[3000, 5000, 7000, 9000, 11000, 13000, 15000, 17000, 19000, 21000].map((val) => (
             <button
               key={val}
               onClick={() => handleParkirClick(val)}
@@ -233,7 +244,36 @@ export default function Home() {
               {val / 1000}k
             </button>
           ))}
+          <button
+            onClick={() => setShowCustomParkir(!showCustomParkir)}
+            className={`rounded-xl px-4 py-4 text-lg font-semibold transition-all border ${
+              showCustomParkir
+                ? "border-zinc-500 bg-zinc-800 text-white"
+                : "border-zinc-700 bg-zinc-900 text-zinc-400 hover:border-zinc-500 hover:text-white"
+            }`}
+          >
+            ✏️
+          </button>
         </div>
+        {showCustomParkir && (
+          <div className="mx-auto mt-3 flex max-w-2xl items-center gap-2">
+            <input
+              type="number"
+              value={customParkirFee || ""}
+              onChange={(e) => setCustomParkirFee(Number(e.target.value))}
+              placeholder="Masukkan nominal..."
+              className="flex-1 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-4 text-lg text-white placeholder-zinc-500 focus:border-zinc-500 focus:outline-none"
+              autoFocus
+            />
+            <button
+              onClick={handleCustomParkir}
+              disabled={customParkirFee <= 0}
+              className="rounded-xl bg-emerald-600 px-6 py-4 text-lg font-bold text-white hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition-all"
+            >
+              OK
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Uang CS Buttons + Actions - Fixed at bottom */}
@@ -415,32 +455,47 @@ export default function Home() {
                     </div>
                   ) : (
                     // View Mode
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-xs text-zinc-500">{lap.timestamp}</p>
-                        <p className="mt-0.5 text-sm text-zinc-400">
-                          Parkir: {formatRupiah(lap.parkirFee)} • Setoran: {formatRupiah(lap.totalCs)}
-                          {lap.tip > 0 && (
-                            <span className="ml-2 text-amber-400">• Tip: {formatRupiah(lap.tip)}</span>
-                          )}
-                        </p>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-zinc-500">{lap.timestamp}</span>
+                        <div className="flex items-center gap-3">
+                          <button
+                            onClick={() => handleEdit(lap)}
+                            className="text-xs text-zinc-500 hover:text-blue-400"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => handleDelete(lap.id!)}
+                            className="text-xs text-zinc-500 hover:text-red-400"
+                          >
+                            Hapus
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-3">
-                        <span className={`text-sm font-semibold ${lap.kembalian >= 0 ? "text-emerald-400" : "text-red-400"}`}>
-                          {formatRupiah(lap.kembalian)}
-                        </span>
-                        <button
-                          onClick={() => handleEdit(lap)}
-                          className="text-xs text-zinc-500 hover:text-blue-400"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleDelete(lap.id!)}
-                          className="text-xs text-zinc-500 hover:text-red-400"
-                        >
-                          Hapus
-                        </button>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="flex items-center justify-between rounded-lg bg-zinc-800/50 px-3 py-2">
+                          <span className="text-xs text-zinc-500">Parkir</span>
+                          <span className="text-sm font-semibold text-white">{formatRupiah(lap.parkirFee)}</span>
+                        </div>
+                        <div className="flex items-center justify-between rounded-lg bg-zinc-800/50 px-3 py-2">
+                          <span className="text-xs text-zinc-500">Uang CS</span>
+                          <span className="text-sm font-semibold text-white">{formatRupiah(lap.totalCs)}</span>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {lap.tip > 0 && (
+                          <div className="flex items-center justify-between rounded-lg border border-amber-800/30 bg-amber-900/10 px-3 py-2">
+                            <span className="text-xs text-amber-500">Tip</span>
+                            <span className="text-sm font-semibold text-amber-400">{formatRupiah(lap.tip)}</span>
+                          </div>
+                        )}
+                        <div className={`flex items-center justify-between rounded-lg px-3 py-2 ${lap.kembalian >= 0 ? "border border-emerald-800/30 bg-emerald-900/10" : "border border-red-800/30 bg-red-900/10"}`}>
+                          <span className={`text-xs ${lap.kembalian >= 0 ? "text-emerald-500" : "text-red-500"}`}>Kembalian</span>
+                          <span className={`text-sm font-bold ${lap.kembalian >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                            {formatRupiah(lap.kembalian)}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   )}
